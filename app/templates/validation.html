@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Validation report</title>
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<div class="container">
+    <a href="/" class="back-link">← Back to dashboard</a>
+    <header>
+        <h1>Validation, baseline, and fairness report</h1>
+        <p class="muted">A clear validation view for the jury: baseline vs hybrid, fairness invariance, and a transparent list of what affects scoring.</p>
+    </header>
+
+    <section class="stats compact-stats four-up">
+        <div class="stat"><span>Synthetic cases</span><strong>{{ validation.summary.num_cases }}</strong></div>
+        <div class="stat"><span>Expected-band match rate</span><strong>{{ validation.summary.expected_band_match_rate }}</strong></div>
+        <div class="stat"><span>Hybrid ≥ baseline rate</span><strong>{{ validation.summary.hybrid_not_worse_than_baseline_rate }}</strong></div>
+        <div class="stat"><span>Excluded-field invariance</span><strong>{{ validation.summary.excluded_field_invariance_passed }}</strong></div>
+    </section>
+
+    <section class="two-col">
+        <div class="card">
+            <h2>What changes score</h2>
+            <div class="pill-row">
+                <span class="pill success">skills</span>
+                <span class="pill success">experience</span>
+                <span class="pill success">tests</span>
+                <span class="pill success">motivation</span>
+                <span class="pill success">personality answers</span>
+            </div>
+            <p>These fields directly affect hybrid score, recommendation, and strengths/cautions.</p>
+        </div>
+        <div class="card">
+            <h2>What does not change score</h2>
+            <div class="pill-row">
+                <span class="pill danger">name</span>
+                <span class="pill danger">email</span>
+                <span class="pill danger">phone</span>
+                <span class="pill danger">country</span>
+                <span class="pill danger">city</span>
+                <span class="pill danger">language</span>
+                <span class="pill danger">school / institution</span>
+            </div>
+            <p>These fields are stored for operations and communication only, but excluded from scoring for fairness.</p>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Sample validation cases: baseline vs hybrid</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Case</th>
+                    <th>Expected</th>
+                    <th>Hybrid recommendation</th>
+                    <th>Hybrid score</th>
+                    <th>Baseline score</th>
+                    <th>Match</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in validation.cases %}
+                <tr>
+                    <td>{{ row.case }}</td>
+                    <td>{{ row.expected }}</td>
+                    <td>{{ row.hybrid_recommendation }}</td>
+                    <td>{{ row.hybrid_score }}</td>
+                    <td>{{ row.baseline_score }}</td>
+                    <td>{{ row.match }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="two-col">
+        <div class="card">
+            <h2>Invariance check</h2>
+            <p>{{ validation.fairness_check.note }}</p>
+            <p><strong>Base score:</strong> {{ validation.fairness_check.base_score }}</p>
+            <p><strong>Variant score:</strong> {{ validation.fairness_check.variant_score }}</p>
+            <p><strong>Base recommendation:</strong> {{ validation.fairness_check.base_recommendation }}</p>
+            <p><strong>Variant recommendation:</strong> {{ validation.fairness_check.variant_recommendation }}</p>
+            <p><strong>Passed:</strong> {{ validation.fairness_check.passed }}</p>
+        </div>
+        <div class="card">
+            <h2>How to present this page</h2>
+            <ul>
+                <li>Hybrid score uses richer evidence than baseline.</li>
+                <li>Baseline is a simple manual-style rules score.</li>
+                <li>Changing excluded personal fields should not change score.</li>
+                <li>This report is a hackathon demo artifact, not a production benchmark.</li>
+            </ul>
+        </div>
+    </section>
+</div>
+</body>
+</html>

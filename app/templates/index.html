@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Candidate dashboard</title>
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>inVision U candidate dashboard</h1>
+        <p class="muted">Clear, explainable and committee-friendly screening dashboard with human review at the center.</p>
+    </header>
+
+    <section class="stats compact-stats four-up">
+        <div class="stat"><span>Total candidates</span><strong>{{ count }}</strong></div>
+        <div class="stat"><span>Visible after filters</span><strong>{{ visible_count }}</strong></div>
+        <div class="stat"><span>Shortlist candidates</span><strong>{{ shortlist_count }}</strong></div>
+        <div class="stat"><span>Pending human review</span><strong>{{ pending_count }}</strong></div>
+    </section>
+
+    <section class="card">
+        <div class="toolbar">
+            <div>
+                <h2>Committee overview</h2>
+                <p class="muted">Search, filter and sort candidates fast. The list stays privacy-friendly, and detailed review happens inside each candidate profile.</p>
+            </div>
+            <div class="toolbar-actions">
+                <a class="action" href="/demo/load-sample">Load demo data</a>
+                <a class="action secondary" href="/validation">Open validation</a>
+                <a class="action secondary" href="/export/shortlist">Export shortlist CSV</a>
+            </div>
+        </div>
+        <form method="get" action="/" class="filter-grid">
+            <input type="text" name="q" placeholder="Search by masked name, city, skill, recommendation..." value="{{ search }}" />
+            <select name="sort_by">
+                <option value="score_desc" {% if sort_by == 'score_desc' %}selected{% endif %}>Sort: score high → low</option>
+                <option value="score_asc" {% if sort_by == 'score_asc' %}selected{% endif %}>Sort: score low → high</option>
+                <option value="risk_desc" {% if sort_by == 'risk_desc' %}selected{% endif %}>Sort: AI risk high → low</option>
+                <option value="risk_asc" {% if sort_by == 'risk_asc' %}selected{% endif %}>Sort: AI risk low → high</option>
+                <option value="baseline_desc" {% if sort_by == 'baseline_desc' %}selected{% endif %}>Sort: baseline high → low</option>
+                <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>Sort: masked name A → Z</option>
+                <option value="created_desc" {% if sort_by == 'created_desc' %}selected{% endif %}>Sort: newest first</option>
+            </select>
+            <select name="recommendation_filter">
+                <option value="">All AI recommendations</option>
+                {% for opt in recommendation_options %}
+                <option value="{{ opt }}" {% if recommendation_filter == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+            </select>
+            <select name="reviewer_filter">
+                <option value="">All human decisions / statuses</option>
+                {% for opt in reviewer_options %}
+                <option value="{{ opt }}" {% if reviewer_filter == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+            </select>
+            <select name="risk_filter">
+                <option value="" {% if risk_filter == '' %}selected{% endif %}>Any AI risk</option>
+                <option value="high" {% if risk_filter == 'high' %}selected{% endif %}>High AI risk (50%+)</option>
+                <option value="medium" {% if risk_filter == 'medium' %}selected{% endif %}>Medium AI risk (20–49%)</option>
+                <option value="low" {% if risk_filter == 'low' %}selected{% endif %}>Low AI risk (&lt;20%)</option>
+            </select>
+            <div class="filter-actions">
+                <button type="submit">Apply filters</button>
+                <a class="action secondary" href="/">Reset</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Candidate list</h2>
+        <p class="muted">Fast review view: score, AI recommendation, risk, and human decision in one place.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Masked name</th>
+                    <th>Total score</th>
+                    <th>AI recommendation</th>
+                    <th>AI risk</th>
+                    <th>Reviewer status</th>
+                    <th>Final human decision</th>
+                    <th>Data completeness</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for c in candidates %}
+                <tr>
+                    <td>{{ c.id }}</td>
+                    <td>{{ c.masked_name }}</td>
+                    <td><strong>{{ c.score_total }}</strong></td>
+                    <td>{{ c.recommendation }}</td>
+                    <td>{{ c.ai_risk }}%</td>
+                    <td>{{ c.reviewer_status }}</td>
+                    <td>{{ c.final_human_decision }}</td>
+                    <td>{{ c.data_completeness }}%</td>
+                    <td>
+                        <a href="/candidate/{{ c.id }}">Details</a>
+                        {% if count >= 2 %}
+                        <div class="compare-links">
+                            {% for other in candidates[:4] if other.id != c.id %}
+                            <a class="small-link" href="/compare?a={{ c.id }}&b={{ other.id }}">compare with #{{ other.id }}</a>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="9">No candidates yet.</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="two-col">
+        <div class="card">
+            <h2>Fairness & privacy</h2>
+            <p>{{ allowed_fields_note }}</p>
+            <div class="pill-row">
+                <span class="pill danger">Excluded from scoring: name</span>
+                <span class="pill danger">email</span>
+                <span class="pill danger">phone</span>
+                <span class="pill danger">country</span>
+                <span class="pill danger">city</span>
+                <span class="pill danger">language</span>
+                <span class="pill danger">school / institution</span>
+            </div>
+            <div class="pill-row">
+                <span class="pill success">Used in scoring: skills</span>
+                <span class="pill success">experience</span>
+                <span class="pill success">tests</span>
+                <span class="pill success">motivation</span>
+                <span class="pill success">personality answers</span>
+            </div>
+            <p><strong>Consent required:</strong> Yes</p>
+            <p><strong>Committee list view:</strong> masked candidate identity</p>
+        </div>
+        <div class="card">
+            <h2>Quick validation summary</h2>
+            <div class="stats compact-stats">
+                <div class="stat"><span>Synthetic cases</span><strong>{{ validation.summary.num_cases }}</strong></div>
+                <div class="stat"><span>Expected-band match rate</span><strong>{{ validation.summary.expected_band_match_rate }}</strong></div>
+                <div class="stat"><span>Excluded-field invariance</span><strong>{{ validation.summary.excluded_field_invariance_passed }}</strong></div>
+            </div>
+            <p class="muted">{{ validation.summary.note }}</p>
+            <p><strong>What changes score:</strong> skills, experience, tests, motivation, personality answers.</p>
+            <p><strong>What does not change score:</strong> name, email, phone, country, city, language, school / institution.</p>
+        </div>
+    </section>
+</div>
+</body>
+</html>

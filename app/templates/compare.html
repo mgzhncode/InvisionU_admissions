@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compare candidates</title>
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<div class="container">
+    <a href="/" class="back-link">← Back to dashboard</a>
+    <header>
+        <h1>Candidate comparison</h1>
+        <p class="muted">Use this view in the demo to explain why one candidate ranks above another and what still needs manual review.</p>
+    </header>
+
+    <section class="compare-grid">
+        <div class="card">
+            <h2>{{ candidate_a.masked_name }} (#{{ candidate_a.id }})</h2>
+            <p><strong>Total score:</strong> {{ candidate_a.score_total }}</p>
+            <p><strong>AI recommendation:</strong> {{ candidate_a.recommendation }}</p>
+            <p><strong>AI risk:</strong> {{ candidate_a.ai_risk }}%</p>
+            <p><strong>Final human decision:</strong> {{ candidate_a.final_human_decision }}</p>
+            <h3>Strengths</h3>
+            <ul>
+                {% for item in candidate_a.explanation.top_strengths %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+            <h3>Risks / cautions</h3>
+            <ul>
+                {% for item in candidate_a.explanation.cautions %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+        </div>
+        <div class="card">
+            <h2>{{ candidate_b.masked_name }} (#{{ candidate_b.id }})</h2>
+            <p><strong>Total score:</strong> {{ candidate_b.score_total }}</p>
+            <p><strong>AI recommendation:</strong> {{ candidate_b.recommendation }}</p>
+            <p><strong>AI risk:</strong> {{ candidate_b.ai_risk }}%</p>
+            <p><strong>Final human decision:</strong> {{ candidate_b.final_human_decision }}</p>
+            <h3>Strengths</h3>
+            <ul>
+                {% for item in candidate_b.explanation.top_strengths %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+            <h3>Risks / cautions</h3>
+            <ul>
+                {% for item in candidate_b.explanation.cautions %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Score side-by-side</h2>
+        <table>
+            <thead><tr><th>Dimension</th><th>{{ candidate_a.masked_name }}</th><th>{{ candidate_b.masked_name }}</th></tr></thead>
+            <tbody>
+                <tr><td>Total score</td><td>{{ candidate_a.score_total }}</td><td>{{ candidate_b.score_total }}</td></tr>
+                <tr><td>Baseline score</td><td>{{ candidate_a.baseline_score }}</td><td>{{ candidate_b.baseline_score }}</td></tr>
+                <tr><td>AI risk</td><td>{{ candidate_a.ai_risk }}%</td><td>{{ candidate_b.ai_risk }}%</td></tr>
+                {% for key, value in candidate_a.dimension_scores.items() %}
+                <tr><td>{{ key|replace('_', ' ')|title }}</td><td>{{ value }}</td><td>{{ candidate_b.dimension_scores.get(key, 0) }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+</body>
+</html>

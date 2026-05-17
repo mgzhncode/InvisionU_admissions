@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Candidate {{ candidate.id }}</title>
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<div class="container">
+    <a href="/" class="back-link">← Back to dashboard</a>
+    <header>
+        <h1>Candidate review: {{ candidate.masked_name }}</h1>
+        <p class="muted">This page combines rule-based scoring, human-readable explanation, fairness notes, and optional AI insights for committee review.</p>
+    </header>
+
+    <section class="stats compact-stats four-up">
+        <div class="stat"><span>Total score</span><strong>{{ candidate.score_total }}</strong></div>
+        <div class="stat"><span>Baseline score</span><strong>{{ candidate.baseline_score }}</strong></div>
+        <div class="stat"><span>AI risk</span><strong>{{ candidate.ai_risk }}%</strong></div>
+        <div class="stat"><span>Data completeness</span><strong>{{ candidate.data_completeness }}%</strong></div>
+    </section>
+
+    <section class="stats compact-stats four-up">
+        <div class="stat"><span>AI recommendation</span><strong>{{ candidate.recommendation }}</strong></div>
+        <div class="stat"><span>Reviewer status</span><strong>{{ candidate.reviewer_status }}</strong></div>
+        <div class="stat"><span>Final human decision</span><strong>{{ candidate.final_human_decision }}</strong></div>
+        <div class="stat"><span>Consent</span><strong>{{ 'Yes' if candidate.consent else 'No' }}</strong></div>
+    </section>
+
+    <section class="card">
+        <div class="section-head">
+            <div>
+                <h2>AI assistant for committee</h2>
+                <p class="muted">Designed to help the reviewer move faster without changing the final numeric score.</p>
+                <p class="muted">LLM helps summarize and structure the profile. It does not change the score.</p>
+            </div>
+            <a class="action" href="/candidate/{{ candidate.id }}?ai=1">Generate AI insights</a>
+        </div>
+        {% if ai_insights %}
+        <div class="explain-grid">
+            <div class="mini-card">
+                <h3>Short summary</h3>
+                <p>{{ ai_insights.summary }}</p>
+                <p class="muted">Source: {{ ai_insights.model }}</p>
+            </div>
+            <div class="mini-card">
+                <h3>Leadership & growth signals</h3>
+                <ul>{% for item in ai_insights.leadership_signals %}<li>{{ item }}</li>{% endfor %}</ul>
+            </div>
+            <div class="mini-card">
+                <h3>Unclear areas / risks</h3>
+                <ul>{% for item in ai_insights.unclear_areas %}<li>{{ item }}</li>{% endfor %}</ul>
+            </div>
+            <div class="mini-card">
+                <h3>Manual review notes</h3>
+                <ul>{% for item in ai_insights.manual_review_notes %}<li>{{ item }}</li>{% endfor %}</ul>
+            </div>
+        </div>
+        <div class="card soft-card">
+            <h3>Suggested interview questions</h3>
+            <ol>{% for item in ai_insights.interview_questions %}<li>{{ item }}</li>{% endfor %}</ol>
+        </div>
+        {% else %}
+        <p class="muted">Click “Generate AI insights” to create a short committee summary, extracted strengths and risks, and suggested interview questions. If the API is unavailable, fallback mode will still return usable notes.</p>
+        {% endif %}
+    </section>
+
+    <section class="two-col">
+        <div class="card">
+            <h2>Why this score looks the way it does</h2>
+            <p>{{ candidate.explanation.score_story }}</p>
+            <p>{{ candidate.explanation.recommendation_story }}</p>
+        </div>
+        <div class="card">
+            <h2>Gallup result</h2>
+            <p><strong>Main talent:</strong> {{ candidate.explanation.personality_profile.main_talent if candidate.explanation.personality_profile else 'Not available' }}</p>
+            <p><strong>Leadership style:</strong> {{ candidate.explanation.personality_profile.leadership_style if candidate.explanation.personality_profile else 'Not available' }}</p>
+            <p><strong>Leadership level:</strong> {{ candidate.explanation.personality_profile.leadership_level if candidate.explanation.personality_profile else 'Not available' }}</p>
+            {% if candidate.explanation.personality_profile and candidate.explanation.personality_profile.strengths %}
+            <p><strong>Strengths:</strong> {{ candidate.explanation.personality_profile.strengths | join(', ') }}</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="two-col">
+        <div class="card">
+            <h2>Top strengths</h2>
+            <ul>{% for item in candidate.explanation.top_strengths %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        <div class="card">
+            <h2>What the committee should check manually</h2>
+            <ul>
+                {% for item in candidate.explanation.cautions %}<li>{{ item }}</li>{% endfor %}
+                {% for item in candidate.explanation.manual_review_human %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Dimension scores</h2>
+        <ul class="dimension-list">
+            {% for key, value in candidate.dimension_scores.items() %}
+            <li><span>{{ key|replace('_', ' ')|title }}</span><strong>{{ value }}</strong></li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="card">
+        <h2>Dimension-by-dimension explanation</h2>
+        <div class="explain-grid">
+            {% for item in candidate.explanation.evidence_by_dimension %}
+                <div class="mini-card">
+                    <h3>{{ item.dimension|title }} — {{ item.score }} / {{ item.max_score }}</h3>
+                    <p>{{ item.summary }}</p>
+                    <ul>{% for reason in item.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Stage answers</h2>
+        <div class="explain-grid stage-grid">
+            <div class="mini-card">
+                <h3>Stage 1 — intake data (excluded from scoring)</h3>
+                <p><strong>Masked name:</strong> {{ candidate.masked_name }}</p>
+                <p><strong>Masked email:</strong> {{ candidate.masked_email or 'Not provided' }}</p>
+                <p><strong>Masked phone:</strong> {{ candidate.masked_phone or 'Not provided' }}</p>
+                <p><strong>Country:</strong> {{ candidate.country or 'Not provided' }}</p>
+                <p><strong>City:</strong> {{ candidate.city or 'Not provided' }}</p>
+                <p><strong>Language:</strong> {{ candidate.preferred_language or 'Not provided' }}</p>
+                <p><strong>School type:</strong> {{ candidate.school_type or 'Not provided' }}</p>
+                <p><strong>Institution:</strong> {{ candidate.institution_name or 'Not provided' }}</p>
+                <p><strong>Study level:</strong> {{ candidate.study_level or 'Not provided' }}</p>
+            </div>
+            <div class="mini-card">
+                <h3>Stage 2 — profile evidence (used in scoring)</h3>
+                <p><strong>Achievements:</strong> {{ candidate.achievements_text or 'Not provided' }}</p>
+                <p><strong>Skills:</strong> {{ candidate.skills_text or 'Not provided' }}</p>
+                <p><strong>Experience:</strong> {{ candidate.experience_text or 'Not provided' }}</p>
+                <p><strong>Tests:</strong> {{ candidate.tests_text or 'Not provided' }}</p>
+                <p><strong>Courses / programs:</strong> {{ candidate.courses_text or 'Not provided' }}</p>
+            </div>
+            <div class="mini-card">
+                <h3>Stage 3 — motivation</h3>
+                <p><strong>Essay text:</strong> {{ candidate.essay_text or 'Not provided' }}</p>
+                <p><strong>Essay file:</strong> {{ candidate.essay_file_name or 'No PDF uploaded' }}</p>
+            </div>
+            <div class="mini-card">
+                <h3>Stage 4 — Gallup-style personality answers</h3>
+                <p><strong>Raw answers:</strong> {{ candidate.gallup_answers }}</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="two-col">
+        <div class="card">
+            <h2>Fairness & privacy</h2>
+            <div class="pill-row">{% for item in candidate.explanation.fairness.excluded_features %}<span class="pill danger">{{ item }}</span>{% endfor %}</div>
+            <div class="pill-row">{% for item in candidate.explanation.fairness.included_features %}<span class="pill success">{{ item }}</span>{% endfor %}</div>
+            <p><strong>Human in the loop:</strong> {{ candidate.explanation.fairness.human_in_the_loop }}</p>
+            <p><strong>Location/demographics used in score:</strong> {{ candidate.explanation.fairness.location_or_demographics_used_for_scoring }}</p>
+        </div>
+        <div class="card">
+            <h2>Baseline vs hybrid</h2>
+            <p><strong>Baseline score:</strong> {{ candidate.explanation.baseline_comparison.baseline_score }}</p>
+            <p><strong>Hybrid delta:</strong> {{ candidate.explanation.baseline_comparison.hybrid_delta }}</p>
+            <p>{{ candidate.explanation.baseline_comparison.summary }}</p>
+            <h3>AI-writing risk reasons</h3>
+            <ul>{% for item in candidate.explanation.ai_risk_reasons %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Committee review controls</h2>
+        <p class="muted">Human decision stays above the model. Reviewers can override, annotate, and document final judgement.</p>
+        <form method="post" action="/candidate/{{ candidate.id }}/review" class="grid-form compact-form">
+            <select name="reviewer_status">
+                <option {% if candidate.reviewer_status == 'Pending committee review' %}selected{% endif %}>Pending committee review</option>
+                <option {% if candidate.reviewer_status == 'Interview recommended' %}selected{% endif %}>Interview recommended</option>
+                <option {% if candidate.reviewer_status == 'Shortlisted by reviewer' %}selected{% endif %}>Shortlisted by reviewer</option>
+                <option {% if candidate.reviewer_status == 'Need more evidence' %}selected{% endif %}>Need more evidence</option>
+                <option {% if candidate.reviewer_status == 'Rejected for now' %}selected{% endif %}>Rejected for now</option>
+            </select>
+            <select name="manual_override">
+                <option value="" {% if not candidate.manual_override %}selected{% endif %}>No manual override</option>
+                <option value="Shortlist" {% if candidate.manual_override == 'Shortlist' %}selected{% endif %}>Shortlist</option>
+                <option value="Interview" {% if candidate.manual_override == 'Interview' %}selected{% endif %}>Interview</option>
+                <option value="Hold" {% if candidate.manual_override == 'Hold' %}selected{% endif %}>Hold</option>
+                <option value="Reject for now" {% if candidate.manual_override == 'Reject for now' %}selected{% endif %}>Reject for now</option>
+            </select>
+            <textarea name="reviewer_note" placeholder="Reviewer note">{{ candidate.reviewer_note }}</textarea>
+            <textarea name="manual_override_reason" placeholder="Reason for override">{{ candidate.manual_override_reason }}</textarea>
+            <button type="submit">Save committee decision</button>
+        </form>
+    </section>
+</div>
+</body>
+</html>
